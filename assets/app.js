@@ -436,7 +436,9 @@
     }
     var f = el("iframe");
     f.src = item.src; f.title = MEDIA_LABEL[item.kind] + (item.account ? " by " + item.account : "");
-    f.loading = "lazy"; f.referrerPolicy = "no-referrer";
+    f.loading = "lazy";
+    // YouTube refuses to play (error 153) unless it is told which site the player is on, so it gets this site's address and nothing more.
+    f.referrerPolicy = item.kind === "yt" ? "strict-origin" : "no-referrer";
     f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
     f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.allowFullscreen = true;
     f.setAttribute("data-media", item.key);

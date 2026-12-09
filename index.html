@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://server.arcgisonline.com; media-src 'self'; frame-src https://t.me https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Iran: civilians as shields — where the regime placed its forces among civilians</title>
+  <meta name="description" content="A map of 571 reported cases, from May 2025 to December 2026, of Iran's forces placed in schools, hospitals, mosques and homes, children at checkpoints, and civilians gathered at threatened sites. Each case with its sources, footage and how strong the evidence is.">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Iran: civilians as shields">
+  <meta property="og:description" content="571 reported cases of Iran's forces placed among civilians, mapped with their sources, footage and evidence rating.">
+  <meta property="og:image" content="https://jaspertrp.github.io/iran-human-shields/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Map of Iran with hundreds of coloured dots, each a reported case of forces placed among civilians">
+  <meta property="og:url" content="https://jaspertrp.github.io/iran-human-shields/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://jaspertrp.github.io/iran-human-shields/og.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/style.css?v=1">
+</head>
+<body>
+  <div id="app" class="loading">
+    <header class="top">
+      <div class="title">
+        <h1><a href="#" id="home">Iran: civilians as shields</a></h1>
+        <p id="summary" class="muted">Loading the cases</p>
+      </div>
+      <nav class="tabs" aria-label="Views">
+        <a href="#map" data-view="map">Map</a>
+        <a href="#list" data-view="list">List</a>
+        <a href="#footage" data-view="footage">Footage</a>
+        <a href="#patterns" data-view="patterns">What repeats</a>
+        <a href="#about" data-view="about">About</a>
+      </nav>
+      <input id="search" type="search" placeholder="Search place, site or text" aria-label="Search cases">
+    </header>
+
+    <section class="filters" aria-label="Filters">
+      <button type="button" id="filters-toggle" class="btn small" aria-expanded="false">Filters</button>
+      <div id="filter-body" class="filter-body">
+        <label>Period <select id="f-period"></select></label>
+        <label>Evidence <select id="f-ev">
+          <option value="">All evidence</option>
+          <option value="Strong">Strong only</option>
+          <option value="Moderate">Moderate or strong</option>
+        </select></label>
+        <label>Put at risk <select id="f-who"></select></label>
+        <label class="check"><input type="checkbox" id="f-kids"> Children</label>
+        <label class="check"><input type="checkbox" id="f-media"> With footage or photos</label>
+        <button type="button" id="f-reset" class="btn small ghost">Clear filters</button>
+        <span id="f-count" class="muted"></span>
+      </div>
+      <div id="legend" class="legend" aria-label="Kind of case: click to show or hide"></div>
+    </section>
+
+    <main>
+      <section id="view-map" class="view">
+        <div id="map" aria-label="Map of the cases"></div>
+        <div class="map-tools">
+          <button type="button" id="streets" class="btn small" aria-pressed="false" title="Loads map tiles from Esri">Street map</button>
+          <button type="button" id="national-btn" class="btn small">Country-wide cases</button>
+        </div>
+        <p class="map-note muted" id="map-note">A dot is one reported case. Dots in the same town are spread slightly so each can be clicked; the exact precision is given in each case.</p>
+      </section>
+
+      <section id="view-list" class="view" hidden>
+        <div class="list-head">
+          <span id="list-count"></span>
+          <button type="button" id="dl-filtered" class="btn small">Download these cases (CSV)</button>
+        </div>
+        <div class="table-wrap">
+          <table id="table">
+            <thead><tr>
+              <th data-sort="date" aria-sort="descending">Date</th>
+              <th data-sort="place">Place</th>
+              <th data-sort="site">Site</th>
+              <th data-sort="cat">Kind</th>
+              <th data-sort="ev">Evidence</th>
+              <th data-sort="media">Footage</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-footage" class="view page" hidden>
+        <h2>Footage and photos</h2>
+        <p class="muted" id="footage-intro"></p>
+        <div id="footage-grid" class="cards"></div>
+      </section>
+
+      <section id="view-patterns" class="view page" hidden></section>
+      <section id="view-about" class="view page" hidden></section>
+
+      <aside id="panel" class="panel" hidden aria-live="polite">
+        <div class="panel-bar">
+          <button type="button" id="prev" class="btn small ghost" aria-label="Previous case">&#8249;</button>
+          <span id="pos" class="muted"></span>
+          <button type="button" id="next" class="btn small ghost" aria-label="Next case">&#8250;</button>
+          <button type="button" id="copy" class="btn small ghost">Copy link</button>
+          <button type="button" id="close" class="btn small ghost" aria-label="Close">&#215;</button>
+        </div>
+        <article id="card"></article>
+      </aside>
+    </main>
+
+    <footer class="foot muted">
+      <span id="asof"></span> · Map and data: Jasper Roest, The Right Place ·
+      <a href="#about">How this was made</a> · <a id="repo" href="https://github.com/jaspertrp/iran-human-shields" rel="noopener noreferrer">Data and code</a>
+    </footer>
+  </div>
+  <script src="assets/leaflet/leaflet.js"></script>
+  <script src="assets/app.js?v=1"></script>
+</body>
+</html>

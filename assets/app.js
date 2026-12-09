@@ -30,7 +30,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var app = $("app");
-  var DATA = null, TEXTS = [], ALL = [], BYID = {}, SHOWN = [], current = null;
+  var DATA = null, TEXTS = [], ALL = [], BYID = {}, SHOWN = [], current = null, RULES = {};
   var hidden = {};          // category id -> true when hidden
   var view = "map";
   var map = null, layer = null, markers = {}, streets = null, outline = null;
@@ -55,15 +55,20 @@
   }
   function place(r) { return r.city === r.prov || /national/i.test(r.prov) ? r.city : r.city + ", " + r.prov; }
   function text(i) { return i == null ? "" : TEXTS[i]; }
-  function hasMedia(r) { return r.media.length > 0; }
+  function hasMedia(r) { return r._posts > 0 || r.media.some(function (m) { return m.f; }); }
+  function hasFootage(r) { return r.media.some(function (m) { return m.f || m.emb; }); }
   function playable(r) { return r.media.filter(function (m) { return m.emb || m.f; }).length; }
 
   /* ---------- loading ---------- */
   Promise.all([
     fetch("data/records.json").then(function (r) { return r.json(); }),
-    fetch("data/basemap.json").then(function (r) { return r.json(); })
+    fetch("data/basemap.json").then(function (r) { return r.json(); }),
+    fetch("data/embed_rules.json").then(function (r) { return r.json(); }).catch(function () { return {}; })
   ]).then(function (res) {
     DATA = res[0]; TEXTS = DATA.texts; ALL = DATA.records;
+    RULES = res[2] || {}; RULES.noembed = RULES.noembed || {}; RULES.warn = RULES.warn || {};
+    ALL.forEach(function (r) { r._items = caseItems(r); r._posts = r._items.filter(function (it) { return !it.gone; }).length; });
+    window.addEventListener("message", onMediaMessage);
     ALL.forEach(function (r) { BYID[r.id] = r; r._text = (r.id + " " + r.site + " " + r.city + " " + r.prov + " " + r.desc + " " + r.actors + " " + r.by).toLowerCase(); });
     initFilters();
     initMap(res[1]);
@@ -191,7 +196,7 @@
       var c = CAT[r.cat] || CATS[5];
       var m = L.circleMarker([r.lat, r.lon], {
         radius: r.ev === "Strong" ? 7 : r.ev === "Moderate" ? 6 : 5,
-        color: hasMedia(r) ? "#ffffff" : "#0b0f17", weight: hasMedia(r) ? 1.6 : 1,
+        color: hasFootage(r) ? "#ffffff" : "#0b0f17", weight: hasFootage(r) ? 1.6 : 1,
         fillColor: c.color, fillOpacity: r.ev === "Limited" ? 0.6 : 0.95
       });
       m.bindTooltip(r.site + " — " + r.city + " (" + fmtDate(r) + ")", { className: "tip", direction: "top", offset: [0, -6] });
@@ -220,7 +225,7 @@
     if (k === "site") return r.site.toLowerCase();
     if (k === "cat") return (CAT[r.cat] || {}).name || "";
     if (k === "ev") return EV_RANK[r.ev] * 1000 + r.nout;
-    if (k === "media") return playable(r) * 10 + r.media.length;
+    if (k === "media") return playable(r) * 100 + r._posts;
     return "";
   }
   function drawList() {
@@ -237,7 +242,8 @@
       tr.appendChild(el("td", null, r.site));
       var k = el("td"); var sw = el("span", "sw"); sw.style.background = (CAT[r.cat] || CATS[5]).color; k.appendChild(sw); k.appendChild(document.createTextNode(" " + ((CAT[r.cat] || {}).name || ""))); tr.appendChild(k);
       tr.appendChild(el("td", null, r.ev + " (" + r.nout + ")"));
-      var n = playable(r); tr.appendChild(el("td", "nowrap", n ? n + (n === 1 ? " item" : " items") : r.media.length ? "links" : ""));
+      var n = playable(r), np = r._posts;
+      tr.appendChild(el("td", "nowrap", [n ? n + " footage" : "", np ? np + (np === 1 ? " post" : " posts") : ""].filter(Boolean).join(" · ")));
       tr.addEventListener("click", function () { go("#" + r.id); });
       frag.appendChild(tr);
     });
@@ -303,14 +309,15 @@
     var fr = text(r.frame); if (fr) c.appendChild(el("div", "note caveat", fr));
     if (r.whonote) c.appendChild(el("div", "note", r.whonote));
 
-    var pm = r.media.filter(function (m) { return m.f || m.emb; });
+    var pm = r.media.filter(function (m) { return m.f; });
     if (pm.length) {
-      c.appendChild(el("h3", null, "Footage, photos and audio"));
+      c.appendChild(el("h3", null, "Photos and video on this site"));
       var md = el("div", "media");
-      pm.forEach(function (m) { md.appendChild(m.f ? localMedia(m) : embed(m)); });
+      pm.forEach(function (m) { md.appendChild(localMedia(m)); });
       c.appendChild(md);
     }
-    var lm = r.media.filter(function (m) { return !m.f && !m.emb; });
+    var ms = mediaSection(r); if (ms) c.appendChild(ms);
+    var lm = r.media.filter(function (m) { return !m.f && !m.emb && !mediaOfLink(m.u); });
     if (lm.length) {
       c.appendChild(el("h3", null, "More pictures and video elsewhere"));
       var ul = el("ul", "extlinks");
@@ -375,28 +382,122 @@
     f.appendChild(cap);
     return f;
   }
-  function embed(m) {
-    var box = el("div", "embed");
-    var ph = el("div", "ph");
-    var btn = el("button", "play", "▶"); btn.type = "button";
-    btn.setAttribute("aria-label", "Play: " + m.p);
-    ph.appendChild(btn);
-    var t = el("div");
-    t.appendChild(el("b", null, m.p));
-    var host = m.emb === "tg" ? "Telegram" : "YouTube";
-    t.appendChild(el("small", null, (m.t === "audio" ? "Audio" : "Video") + (m.len ? ", " + m.len : "") + ". Loads from " + host + " when you press play; " + host + " then sees your internet address."));
-    ph.appendChild(t);
-    box.appendChild(ph);
-    btn.addEventListener("click", function () {
-      var f = el("iframe");
-      if (m.emb === "tg") { f.className = "tg"; f.src = "https://t.me/" + m.eid + "?embed=1&dark=1"; }
-      else { f.className = "yt"; f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.eid) + "?autoplay=1&rel=0"; f.allow = "autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true; }
-      f.title = m.p; f.referrerPolicy = "strict-origin";
-      box.replaceChild(f, ph);
-    });
-    var o = link(m.u, "Open on " + host, "open");
-    box.appendChild(o);
-    return box;
+  /* ---------- posts and videos (as on the protests site) ----------
+     Every source link that is a post on Telegram, X or Instagram, or a video on YouTube or Wikimedia Commons,
+     can be shown inside the case. Nothing loads from those sites until the visitor asks for it, unless the
+     visitor has switched on "Show posts right away on this device". */
+  var MEDIA_LABEL = { x: "Post on X", t: "Post on Telegram", ig: "Post on Instagram", yt: "Video on YouTube", c: "Video on Wikimedia Commons" };
+  var MEDIA_SITE = { x: "x.com", t: "t.me", ig: "instagram.com", yt: "youtube.com", c: "Wikimedia Commons" };
+  var MEDIA_AUTO = "iran-shields-show-media";
+  var mediaOpen = new Set(), mediaHeight = new Map();
+
+  function mediaOfLink(link) {
+    var m = link.match(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/);
+    if (m) return { kind: "x", key: "x" + m[2], rule: "x.com/" + m[1] + "/status/" + m[2], account: "@" + m[1], href: "https://x.com/" + m[1] + "/status/" + m[2], src: "https://platform.twitter.com/embed/Tweet.html?id=" + m[2] + "&theme=dark&dnt=true&lang=en" };
+    m = link.match(/^https?:\/\/t\.me\/(?:s\/)?([A-Za-z0-9_]{4,})\/(\d+)/);
+    if (m) return { kind: "t", key: "t" + m[1].toLowerCase() + "/" + m[2], rule: "t.me/" + m[1] + "/" + m[2], account: m[1], href: "https://t.me/" + m[1] + "/" + m[2], src: "https://t.me/" + m[1] + "/" + m[2] + "?embed=1&mode=tme&dark=1" };
+    m = link.match(/^https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:p|reel|tv)\/([A-Za-z0-9_-]+)/);
+    if (m) return { kind: "ig", key: "ig" + m[1], rule: "instagram.com/p/" + m[1], account: "", href: "https://www.instagram.com/p/" + m[1] + "/", src: "https://www.instagram.com/p/" + m[1] + "/embed/" };
+    m = link.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) return { kind: "yt", key: "yt" + m[1], rule: "youtube.com/watch?v=" + m[1], account: "", href: "https://www.youtube.com/watch?v=" + m[1], src: "https://www.youtube-nocookie.com/embed/" + m[1] + "?rel=0" };
+    m = link.match(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:([^?#]+\.(?:webm|ogv|mp4))/i);
+    if (m) return { kind: "c", key: "c" + m[1], rule: "", account: "", href: "https://commons.wikimedia.org/wiki/File:" + m[1], src: "https://commons.wikimedia.org/wiki/Special:FilePath/" + m[1] };
+    return null;
+  }
+
+  // The posts and videos of one case: footage picked for it first (with its caption), then every post among its sources, each once.
+  function caseItems(r) {
+    var items = [], byKey = {};
+    function add(u, cap, len, kindWord) {
+      var it = mediaOfLink(u); if (!it) return;
+      if (it.kind === "c" && r.media.some(function (m) { return m.f && m.u === u; })) return;  // already shown from this site
+      var seen = byKey[it.key];
+      if (seen) { if (cap && !seen.caption) { seen.caption = cap; seen.len = len; seen.word = kindWord; } return; }
+      it.caption = cap || ""; it.len = len || ""; it.word = kindWord || "";
+      it.gone = RULES.noembed[it.rule] || "";
+      it.warn = RULES.warn[it.rule] || "";
+      byKey[it.key] = it; items.push(it);
+    }
+    r.media.forEach(function (m) { if (m.emb) add(m.u, m.p, m.len, m.t); });
+    [r.src, r.corr, r.other, r.ssrc].forEach(function (list) { (list || []).forEach(function (s) { add(s.u, "", "", ""); }); });
+    r.media.forEach(function (m) { if (!m.emb && !m.f) add(m.u, m.p, "", m.t); });
+    return items;
+  }
+
+  function mediaAuto() { try { return window.localStorage.getItem(MEDIA_AUTO) === "1"; } catch (e) { return false; } }
+  function setMediaAuto(on) { try { if (on) window.localStorage.setItem(MEDIA_AUTO, "1"); else window.localStorage.removeItem(MEDIA_AUTO); } catch (e) { /* this browser keeps nothing; the switch holds for this page only */ } }
+
+  function mediaFrame(item) {
+    var box = el("div", "frame f-" + item.kind);
+    if (item.kind === "c") {
+      var v = el("video"); v.controls = true; v.preload = "metadata"; v.setAttribute("playsinline", ""); v.src = item.src;
+      v.addEventListener("error", function () { box.textContent = ""; var p = el("p", "muted", "This video does not play in this browser. "); p.appendChild(link(item.href, "Watch it on Wikimedia Commons")); box.appendChild(p); });
+      box.appendChild(v); return box;
+    }
+    var f = el("iframe");
+    f.src = item.src; f.title = MEDIA_LABEL[item.kind] + (item.account ? " by " + item.account : "");
+    f.loading = "lazy"; f.referrerPolicy = "no-referrer";
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation");
+    f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.allowFullscreen = true;
+    f.setAttribute("data-media", item.key);
+    var h = mediaHeight.get(item.key); if (h) f.style.height = h + "px";
+    box.appendChild(f); return box;
+  }
+
+  // A post loaded in the case says how tall it wants to be: X and Telegram send a message for that, Instagram another.
+  function onMediaMessage(event) {
+    if (["https://platform.twitter.com", "https://t.me", "https://www.instagram.com"].indexOf(event.origin) < 0) return;
+    var frame = Array.prototype.find.call(document.querySelectorAll("iframe[data-media]"), function (f) { return f.contentWindow === event.source; });
+    if (!frame) return;
+    var msg = event.data;
+    if (typeof msg === "string") { try { msg = JSON.parse(msg); } catch (e) { return; } }
+    if (!msg || typeof msg !== "object") return;
+    var h = 0, x = msg["twttr.embed"];
+    if (x && x.method === "twttr.private.resize" && x.params && x.params[0]) h = Number(x.params[0].height);
+    else if (msg.event === "resize") h = Number(msg.height);
+    else if (msg.type === "MEASURE" && msg.details) h = Number(msg.details.height);
+    if (!(h > 40 && h < 4000)) return;
+    h = Math.ceil(h); frame.style.height = h + "px"; mediaHeight.set(frame.getAttribute("data-media"), h);
+  }
+
+  function mediaCard(item, auto) {
+    var card = el("div", "post" + (item.gone ? " gone" : ""));
+    var isVideo = item.kind === "c" || item.kind === "yt" || item.word === "video" || item.word === "audio";
+    card.appendChild(el("p", "meta", [item.word === "audio" ? "Audio" : MEDIA_LABEL[item.kind], item.account, item.len].filter(Boolean).join(" · ")));
+    if (item.caption) card.appendChild(el("p", null, item.caption));
+    if (item.gone) { card.appendChild(el("p", "note caveat", "Not shown here: " + item.gone)); }
+    else {
+      if (item.warn) card.appendChild(el("p", "note caveat", item.warn));
+      var slot = el("div", "slot");
+      var show = function () { mediaOpen.add(item.key); slot.textContent = ""; slot.appendChild(mediaFrame(item)); };
+      if ((auto && !item.warn) || mediaOpen.has(item.key)) show();
+      else {
+        var b = el("button", "btn play"); b.type = "button"; b.title = "Loads it from " + MEDIA_SITE[item.kind];
+        b.appendChild(el("span", "tri")); b.appendChild(document.createTextNode(isVideo ? (item.word === "audio" ? "Play the audio" : "Play the video") : "Show the post"));
+        b.addEventListener("click", show); slot.appendChild(b);
+      }
+      card.appendChild(slot);
+    }
+    var lk = el("p", "small"); lk.appendChild(link(item.href, "Open on " + MEDIA_SITE[item.kind])); card.appendChild(lk);
+    return card;
+  }
+
+  function mediaSection(r) {
+    var items = r._items; if (!items.length) return null;
+    var auto = mediaAuto(), shown = 0;
+    var sec = el("section", "mediabox");
+    var vids = items.filter(function (it) { return it.caption; }).length;
+    sec.appendChild(el("h3", null, (vids ? "Footage and posts" : items.length === 1 ? "Post" : "Posts") + " (" + items.length + ")"));
+    var box = el("div", "posts");
+    items.forEach(function (it) { var now = auto && !it.gone && !it.warn && shown < 3; if (now) shown += 1; box.appendChild(mediaCard(it, now)); });
+    sec.appendChild(box);
+    if (r._posts) {
+      sec.appendChild(el("p", "small muted", "A post loads from its own site only when you ask for it; that site then sees your visit. Some of these sites are blocked in Iran. Nothing showing dead or wounded people is loaded into this page."));
+      var lab = el("label", "check small"); var cb = el("input"); cb.type = "checkbox"; cb.checked = auto;
+      cb.addEventListener("change", function () { setMediaAuto(cb.checked); if (current) openCase(current); });
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(" Show posts right away on this device")); sec.appendChild(lab);
+    }
+    return sec;
   }
   function updatePos() {
     var i = SHOWN.indexOf(current);
@@ -541,7 +642,7 @@
     s.appendChild(ul2);
     add("p", "Outlets are counted by the organisation that first reported, so a wire story reprinted elsewhere counts once. Each case says who reported it, what kind of source it is and, where it matters, what the other side says.");
     add("h3", "Footage");
-    add("p", "Videos are shown from the publisher's own post on Telegram or YouTube and load only when you press play. They come from the posts cited as sources or from news outlets' channels. Preview frames were checked and nothing showing dead or wounded people was embedded; some footage shows damage after strikes. Photos and two hospital videos are free-licensed copies from Wikimedia Commons; their credits are in MEDIA_CREDITS.md.");
+    add("p", "Every source that is a post on Telegram, X or Instagram, or a video on YouTube, can be opened inside its case, as on the protests map. A post loads from its own site only when you press the button, or at once if you switch on \u201cShow posts right away on this device\u201d. The videos picked for a case come first, with a caption in English. The photos and videos in these posts were checked; three posts that may show dead or wounded people, or blood, are only linked, and one whose text describes killed children carries a warning. Some footage shows damage after strikes. Photos and two hospital videos are free-licensed copies from Wikimedia Commons; their credits are in MEDIA_CREDITS.md.");
     add("h3", "What this map does not show");
     var ul3 = el("ul", "bul");
     ["Whether forces are at any of these places now. Reports are of the past.",

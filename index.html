@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://server.arcgisonline.com; media-src 'self'; frame-src https://t.me https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://server.arcgisonline.com; media-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org; frame-src https://t.me https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Iran: civilians as shields — where the regime placed its forces among civilians</title>
   <meta name="description" content="A map of 571 reported cases, from May 2025 to December 2026, of Iran's forces placed in schools, hospitals, mosques and homes, children at checkpoints, and civilians gathered at threatened sites. Each case with its sources, footage and how strong the evidence is.">
   <meta name="theme-color" content="#0b0f17">
@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://jaspertrp.github.io/iran-human-shields/og.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/leaflet/leaflet.css">
-  <link rel="stylesheet" href="assets/style.css?v=1">
+  <link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
   <div id="app" class="loading">
@@ -50,7 +50,7 @@
         </select></label>
         <label>Put at risk <select id="f-who"></select></label>
         <label class="check"><input type="checkbox" id="f-kids"> Children</label>
-        <label class="check"><input type="checkbox" id="f-media"> With footage or photos</label>
+        <label class="check"><input type="checkbox" id="f-media"> With posts or footage</label>
         <button type="button" id="f-reset" class="btn small ghost">Clear filters</button>
         <span id="f-count" class="muted"></span>
       </div>
@@ -114,6 +114,6 @@
     </footer>
   </div>
   <script src="assets/leaflet/leaflet.js"></script>
-  <script src="assets/app.js?v=1"></script>
+  <script src="assets/app.js?v=2"></script>
 </body>
 </html>

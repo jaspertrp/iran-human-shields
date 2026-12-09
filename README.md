@@ -18,7 +18,7 @@ Map and data: Jasper Roest, The Right Place.
 
 ## Privacy
 
-Nothing is loaded from another website until the visitor asks for it. The map draws its own borders. Two things load from elsewhere only after a click: the street map (tiles from Esri) and each video (from Telegram or YouTube, using YouTube's no-cookie player). The page's content security policy allows only those.
+Nothing is loaded from another website until the visitor asks for it. The map draws its own borders. Two things load from elsewhere only after a click: the street map (tiles from Esri) and each post or video (from Telegram, X, Instagram, YouTube's no-cookie player or Wikimedia Commons). A visitor can choose to show posts at once on their own device. The page's content security policy allows only those.
 
 ## Evidence
 
@@ -28,9 +28,11 @@ Nothing is loaded from another website until the visitor asks for it. The map dr
 
 Outlets are counted by the organisation that first reported, so a reprint counts once.
 
-## Footage
+## Posts and footage
 
-Videos are embedded from the publisher's own post: the Telegram posts cited as sources, and news outlets' YouTube channels. They are not copied. Preview frames were checked, and nothing showing dead or wounded people is embedded; graphic material is linked with a warning instead. The photos and the Ilam and Sina hospital videos in `media/` are free-licensed copies from Wikimedia Commons; their credits are in `MEDIA_CREDITS.md`.
+Every source that is a post on Telegram, X or Instagram, or a video on YouTube or Wikimedia Commons, can be opened inside its case, the same way as on the protests map: a card per post with "Show the post" or "Play the video", the post's own height once it has loaded, and a switch "Show posts right away on this device" (kept in the browser) that loads the first three at once. Videos picked for a case come first, with an English caption (`videos.py` in the project).
+
+Posts are not copied; they load from their own site. The photos and videos in the cited posts were checked. Posts listed under `noembed` in `data/embed_rules.json` are only linked, with the reason; posts under `warn` show a note before the button. The photos and the Ilam and Sina hospital videos in `media/` are free-licensed copies from Wikimedia Commons; their credits are in `MEDIA_CREDITS.md`.
 
 ## Files
 
@@ -40,6 +42,7 @@ Videos are embedded from the publisher's own post: the Telegram posts cited as s
 | `assets/leaflet/` | Leaflet 1.9.4, the map library, with its licence. |
 | `data/records.json` | The cases, as the site reads them. |
 | `data/basemap.json` | Province and border outlines and town names. |
+| `data/embed_rules.json` | Posts that are only linked, and posts shown with a warning. |
 | `downloads/` | The full dataset as CSV, GeoJSON and GeoPackage. |
 | `media/` | Free-licensed photos and videos from Wikimedia Commons. |
 | `tools/build_records.py` | Makes `data/records.json` from the project's export. |

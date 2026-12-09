@@ -185,3 +185,20 @@ details.legal p { font-size: 13px; margin-top: 6px; }
   .bar { grid-template-columns: 120px 1fr 36px; }
   .foot { font-size: 11px; }
 }
+
+/* Posts and videos, as on the protests site */
+.mediabox { display: flex; flex-direction: column; gap: 8px; }
+.posts { display: flex; flex-direction: column; gap: 8px; }
+.post { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); }
+.post .meta { font-size: 12px; color: var(--muted); margin: 0; }
+.post p { margin: 0; font-size: 13px; }
+.post.gone { opacity: .75; }
+.small { font-size: 12px; }
+.btn.play { align-self: flex-start; gap: 8px; }
+.btn.play .tri { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent var(--gold); }
+.frame iframe { display: block; width: 100%; height: 480px; border: 0; border-radius: 6px; background: var(--bg); }
+.frame.f-t iframe { height: 420px; }
+.frame.f-ig iframe { height: 620px; }
+.frame.f-yt iframe { height: auto; aspect-ratio: 16 / 9; }
+.frame video { display: block; width: 100%; max-height: 70vh; border-radius: 6px; background: #000; }
+label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

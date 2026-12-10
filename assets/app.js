@@ -632,7 +632,8 @@
      "Missile launchers and other weapons kept among homes, under bridges or in road tunnels.",
      "Prisoners held at sites that were at risk of being struck.",
      "Children staffing checkpoints, armed at rallies or recruited by the Basij.",
-     "Missiles shown among crowds at state rallies.",
+     "Missiles and attack drones shown among crowds at state rallies.",
+     "Weapons training for the public, children included, in city squares and at street gatherings, and military training centres opened in squares.",
      "Human chains and choir events that the state organised at power plants, bridges and other infrastructure after threats to strike them. These are marked separately: the participants were mostly mobilised supporters, and the state presented them as voluntary."].forEach(function (t) { ul.appendChild(el("li", null, t)); });
     s.appendChild(ul);
     add("p", "One case is one named site, or one town where several unnamed sites were reported together. Plain street checkpoints are not counted unless they were placed by a school, hospital or under a bridge. Strikes are recorded only where they bear on a case; this is not a map of strikes.");

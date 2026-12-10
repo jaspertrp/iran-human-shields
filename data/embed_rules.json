@@ -1,10 +1,12 @@
 {
  "noembed": {
+  "t.me/bbcpersian/276092": "The video's preview could not be checked, and a conflict monitor marks it as graphic.",
   "t.me/haalvsh/37059": "The video leads up to a deadly strike; its full content was not checked.",
   "t.me/VahidOnline/72778": "One of the pictures is blurred by the publisher; it may show the dead or wounded.",
   "t.me/IranintlTV/317796": "The picture appears to show blood stains."
  },
  "warn": {
+  "t.me/akhbarefori/626961": "Two pictures of the roadside complex after the strike that killed about 30 people. No bodies are visible.",
   "t.me/IranintlTV/317730": "The post's text describes the bodies of children killed in the crackdown."
  }
 }
